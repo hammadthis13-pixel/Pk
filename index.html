@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus Ultra - Gold</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* FONT: Outfit for modern, clean look */
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --gold-primary: #FFD700;
+            --gold-gradient: linear-gradient(135deg, #FFD700 0%, #FDB931 100%);
+            --black-base: #000000;
+            --card-bg: #0a0a0a;
+        }
+
+        body {
+            background-color: var(--black-base);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- LAYOUT CONTROL --- */
+        #auth-container { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 5000; align-items: center; justify-content: center; overflow-y: auto; }
+        #app-container { display: none; width: 100%; min-height: 100vh; padding-bottom: 90px; }
+        #admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 6000; overflow-y: auto; }
+
+        .screen-tab { display: none; animation: fadeIn 0.4s ease; }
+        .screen-tab.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* PREMIUM GOLD UI Elements */
+        .ultra-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 215, 0, 0.15); /* Subtle Gold Border */
+            border-radius: 20px;
+            padding: 20px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        /* Gold Gradient Button */
+        .btn-gold {
+            background: var(--gold-gradient);
+            color: black;
+            font-weight: 700;
+            border: none;
+            box-shadow: 0 0 15px rgba(253, 185, 49, 0.3);
+            transition: transform 0.1s;
+        }
+        .btn-gold:active { transform: scale(0.95); }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .ultra-input {
+            width: 100%; background: #111; 
+            border: 1px solid #333;
+            color: white; padding: 16px; border-radius: 12px;
+            outline: none; transition: 0.3s;
+        }
+        .ultra-input:focus { border-color: var(--gold-primary); box-shadow: 0 0 10px rgba(255, 215, 0, 0.1); }
+
+        .secret-trigger {
+            font-size: 0.6rem; font-weight: 600; letter-spacing: 3px;
+            color: #444; cursor: pointer; transition: 0.3s;
+            text-align: center; margin-top: 15px; text-transform: uppercase;
+        }
+        .secret-trigger:hover { color: #FFD700; }
+
+        /* Admin Styles */
+        .admin-header {
+            position: sticky; top: 0; background: rgba(0,0,0,0.9); backdrop-filter: blur(10px);
+            padding: 20px; border-bottom: 1px solid #222; z-index: 10;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .admin-section { display: none; padding: 20px; padding-bottom: 100px; }
+        .admin-section.active { display: block; }
+        
+        .adm-tab { padding: 10px 15px; color: #666; font-weight: bold; font-size: 11px; cursor: pointer; border-bottom: 2px solid transparent; min-width: 80px; text-align: center; }
+        .adm-tab.active { color: var(--gold-primary); border-bottom-color: var(--gold-primary); }
+
+        /* Plan Cards */
+        .plan-card-3d {
+            aspect-ratio: 1.7/1; border-radius: 20px; padding: 20px;
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column; justify-content: space-between;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .plan-silver { background: linear-gradient(135deg, #1c1c1c 0%, #2a2a2a 100%); }
+        .plan-gold { background: linear-gradient(135deg, #382c00 0%, #685203 100%); border: 1px solid rgba(255, 215, 0, 0.3); }
+        .plan-diamond { background: linear-gradient(135deg, #001f18 0%, #00382b 100%); border: 1px solid rgba(0, 255, 150, 0.3); }
+
+        #file-input { display: none; }
+        .modal-content-scroll { max-height: 70vh; overflow-y: auto; }
+
+        /* Scrollbar Hide */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 0. SPLASH SCREEN -->
+    <div id="screen-splash" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center">
+        <!-- Gold Spinner -->
+        <div class="w-16 h-16 border-t-4 border-b-4 border-yellow-500 rounded-full animate-spin mb-6"></div>
+        <h1 class="text-3xl font-bold tracking-[6px] text-white app-name">NEXUS ULTRA</h1>
+        <p class="text-[10px] text-yellow-600 mt-2 font-mono tracking-widest">PREMIUM EDITION</p>
+    </div>
+
+    <!-- 1. LOGIN / REGISTER -->
+    <div id="auth-container">
+        <div class="ultra-card w-full max-w-sm m-4 !border-none !bg-transparent">
+            <div class="text-center mb-10">
+                <!-- Gold Logo -->
+                <div class="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-700 rounded-full mx-auto flex items-center justify-center text-3xl text-black border-4 border-[#111] shadow-[0_0_20px_rgba(255,215,0,0.4)] mb-6">
+                    <i class="fas fa-gem"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-white tracking-widest app-name">NEXUS</h2>
+                <p class="secret-trigger" onclick="requestAdminAccess()">WELCOME</p>
+            </div>
+            
+            <div id="form-login" class="space-y-4">
+                <input type="text" id="login-user" class="ultra-input" placeholder="USERNAME">
+                <input type="password" id="login-pass" class="ultra-input" placeholder="PASSWORD">
+                <button onclick="performLogin()" class="w-full btn-gold py-4 rounded-xl text-lg mt-2 font-bold shadow-lg">LOGIN</button>
+                <div class="text-center mt-6">
+                    <p class="text-gray-500 text-xs">Don't have an account?</p>
+                    <button onclick="toggleAuth('register')" class="text-yellow-500 font-bold text-sm mt-1 hover:underline">CREATE ACCOUNT</button>
+                </div>
+            </div>
+
+            <div id="form-register" class="space-y-4 hidden">
+                <h3 class="text-white font-bold text-center mb-6 text-xl tracking-wide">NEW ACCOUNT</h3>
+                <input type="text" id="reg-user" class="ultra-input" placeholder="USERNAME">
+                <input type="email" id="reg-email" class="ultra-input" placeholder="EMAIL ADDRESS">
+                <input type="password" id="reg-pass" class="ultra-input" placeholder="PASSWORD">
+                <input type="text" id="reg-ref" class="ultra-input" placeholder="REFERRAL CODE">
+                <button onclick="performRegister()" class="w-full bg-white text-black hover:bg-gray-200 py-4 rounded-xl text-lg mt-4 font-bold">REGISTER</button>
+                <div class="text-center mt-4">
+                    <button onclick="toggleAuth('login')" class="text-gray-500 text-sm mt-1 hover:underline">Back to Login</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN LOCK MODAL -->
+    <div id="modal-admin-pass" class="fixed inset-0 z-[10001] flex items-center justify-center bg-black/95 hidden">
+        <div class="ultra-card p-6 w-64 text-center border-red-900/50">
+            <i class="fas fa-lock text-red-500 text-2xl mb-4"></i>
+            <h3 class="text-lg font-bold text-white mb-4">ADMIN ACCESS</h3>
+            <input type="password" id="admin-pass-input" class="ultra-input text-center mb-4" placeholder="ENTER KEY">
+            <button onclick="verifyAdmin()" class="w-full bg-red-800 text-white py-2 rounded font-bold mb-2">UNLOCK</button>
+            <button onclick="document.getElementById('modal-admin-pass').classList.add('hidden')" class="text-gray-500 text-xs">CANCEL</button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP -->
+    <div id="app-container">
+        
+        <!-- HOME TAB -->
+        <div id="tab-home" class="screen-tab active">
+            <!-- Header Black & Gold -->
+            <div class="flex justify-between items-center p-6 bg-black border-b border-[#222]">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full border-2 border-yellow-500 p-0.5">
+                        <img id="header-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User" class="w-full h-full object-cover rounded-full bg-[#222]">
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-wider">Welcome Back</p>
+                        <h3 class="font-bold text-white text-lg" id="display-username">User</h3>
+                    </div>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-[#111] border border-[#333] flex items-center justify-center text-yellow-500">
+                    <i class="fas fa-crown"></i>
+                </div>
+            </div>
+
+            <div class="px-6 mt-6">
+                <!-- Daily Bonus -->
+                <div class="ultra-card p-4 mb-4 flex justify-between items-center bg-gradient-to-r from-[#1a1a1a] to-black">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500"><i class="fas fa-gift"></i></div>
+                        <div><h3 class="font-bold text-white text-sm">Daily Reward</h3><p class="text-[10px] text-gray-400">Claim free bonus</p></div>
+                    </div>
+                    <button id="btn-checkin" onclick="dailyCheckIn()" class="bg-[#222] border border-yellow-500/50 text-yellow-500 px-4 py-1.5 rounded-full text-xs font-bold hover:bg-yellow-500 hover:text-black transition">CLAIM</button>
+                </div>
+
+                <!-- Balance Card (Premium Look) -->
+                <div class="ultra-card p-6 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-yellow-500/10 rounded-full blur-2xl"></div>
+                    <div class="relative z-10 text-center">
+                        <p class="text-gray-400 text-xs font-bold tracking-[3px] uppercase mb-2">Total Balance</p>
+                        <h1 class="text-5xl font-bold text-white mb-6">PKR <span id="display-balance">0</span></h1>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button onclick="openModal('deposit')" class="btn-gold py-3 rounded-xl text-sm shadow-lg">DEPOSIT</button>
+                            <button onclick="openModal('withdraw')" class="btn-outline py-3 rounded-xl text-sm font-bold">WITHDRAW</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 bg-[#0a0a0a] py-2 border-y border-[#222]">
+                <marquee class="text-xs font-bold text-yellow-500/70 tracking-widest" scrollamount="5" id="display-ticker">Loading System...</marquee>
+            </div>
+
+            <div class="px-6 mt-8">
+                <h3 class="text-white font-bold mb-4 flex items-center gap-2 text-sm uppercase tracking-wide">Tasks & Offers</h3>
+                
+                <!-- TIMER LOCK SCREEN -->
+                <div id="task-timer-container" class="hidden mb-4 p-6 bg-[#111] border border-red-900/50 rounded-xl text-center">
+                    <i class="fas fa-lock text-red-500 text-2xl mb-2"></i>
+                    <p class="text-red-500 text-xs font-bold uppercase mb-1">Tasks Locked</p>
+                    <p class="text-white font-mono text-2xl tracking-widest" id="task-countdown">00:00:00</p>
+                    <p class="text-[10px] text-gray-500 mt-2">Next batch coming soon</p>
+                </div>
+
+                <div id="tasks-grid" class="grid grid-cols-1 gap-4">
+                    <div class="ultra-card flex items-center gap-4 cursor-pointer hover:border-yellow-500/50 transition" onclick="checkTaskAccess('earn')">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#222] to-black border border-[#333] flex items-center justify-center text-red-500 text-xl"><i class="fab fa-youtube"></i></div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white text-sm">Watch Video Ads</h4>
+                            <p class="text-xs text-gray-500">Limit: <span id="ads-left-disp" class="text-yellow-500 font-bold">7</span></p>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-600"></i>
+                    </div>
+                    
+                    <div class="ultra-card flex items-center gap-4 cursor-pointer hover:border-yellow-500/50 transition" onclick="openSubscribeTask()">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#222] to-black border border-[#333] flex items-center justify-center text-blue-500 text-xl"><i class="fas fa-thumbs-up"></i></div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white text-sm">Subscribe & Earn</h4>
+                            <p class="text-xs text-gray-500">Official Task</p>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EARN TAB -->
+        <div id="tab-earn" class="screen-tab">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">Ad Center</h2>
+                    <button onclick="nav('home')" class="text-sm text-gray-400 hover:text-white">Back</button>
+                </div>
+                <div id="ads-list" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- INVEST TAB -->
+        <div id="tab-invest" class="screen-tab">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold text-white mb-6">VIP Plans</h2>
+                <div class="space-y-6">
+                    <div class="plan-card-3d plan-silver">
+                        <div><h3 class="text-2xl font-bold text-white">SILVER</h3><p class="text-xs text-gray-400">Daily 7 Ads</p></div>
+                        <div class="flex justify-between items-end"><div class="text-lg font-mono font-bold text-gray-300">FREE</div><button onclick="setPlan('silver')" class="bg-[#333] text-white px-4 py-2 rounded text-xs font-bold">ACTIVE</button></div>
+                    </div>
+                    <div class="plan-card-3d plan-gold">
+                        <div><h3 class="text-2xl font-bold text-yellow-500">GOLD</h3><p class="text-xs text-yellow-500/70 font-bold">5x Earnings</p></div>
+                        <div class="flex justify-between items-end"><div class="text-lg font-mono font-bold text-white">PKR <span id="price-gold">2000</span></div><button onclick="buyPlan('gold')" class="bg-yellow-500 text-black px-4 py-2 rounded text-xs font-bold">BUY</button></div>
+                    </div>
+                    <div class="plan-card-3d plan-diamond">
+                        <div><h3 class="text-2xl font-bold text-green-400">DIAMOND</h3><p class="text-xs text-green-400/70">10x Earnings</p></div>
+                        <div class="flex justify-between items-end"><div class="text-lg font-mono font-bold text-white">PKR <span id="price-diamond">5000</span></div><button onclick="buyPlan('diamond')" class="bg-green-600 text-white px-4 py-2 rounded text-xs font-bold">BUY</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TEAM TAB -->
+        <div id="tab-team" class="screen-tab">
+            <div class="p-6 text-center">
+                <h2 class="text-2xl font-bold text-white mb-6">My Team</h2>
+                <div class="ultra-card p-6 border-yellow-500/20">
+                    <p class="text-gray-400 text-[10px] uppercase tracking-widest mb-3">Your Referral Link</p>
+                    <div class="bg-[#111] p-3 rounded mb-4 overflow-hidden border border-[#333]">
+                        <p class="text-xs text-yellow-500 truncate font-mono" id="ref-link-display">Loading...</p>
+                    </div>
+                    <div class="bg-yellow-500/10 text-yellow-500 text-xs py-1 px-3 rounded-full inline-block mb-4 border border-yellow-500/20">Commission: <span id="team-comm-rate">10</span>%</div>
+                    <button class="w-full btn-gold py-3 rounded-xl text-sm" onclick="copyRefLink()">COPY LINK</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ME TAB -->
+        <div id="tab-me" class="screen-tab">
+            <div class="p-6">
+                <div class="text-center mb-8">
+                     <div class="w-24 h-24 bg-[#111] rounded-full mx-auto mb-3 flex items-center justify-center text-4xl overflow-hidden border-2 border-yellow-500 relative">
+                        <img id="profile-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User" class="w-full h-full object-cover">
+                        <div onclick="document.getElementById('file-input').click()" class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 hover:opacity-100 cursor-pointer transition"><i class="fas fa-camera text-white"></i></div>
+                    </div>
+                    <input type="file" id="file-input" accept="image/*" onchange="uploadAvatar(this)">
+                    <h2 class="text-xl font-bold text-white" id="profile-name">User</h2>
+                    <p class="text-xs text-gray-500" id="profile-address">No address set</p>
+                    <button onclick="openModal('editprofile')" class="text-[10px] text-yellow-500 border border-yellow-500/30 px-3 py-1 rounded-full mt-2 hover:bg-yellow-500/10 transition">EDIT PROFILE</button>
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="openModal('changepass')" class="w-full ultra-card p-4 flex justify-between items-center text-left hover:border-white/20"><span class="text-sm text-gray-300">Change Password</span><i class="fas fa-key text-gray-600"></i></button>
+                    <button onclick="openModal('about')" class="w-full ultra-card p-4 flex justify-between items-center text-left hover:border-white/20"><span class="text-sm text-gray-300">About Us</span><i class="fas fa-info-circle text-gray-600"></i></button>
+                    <button onclick="openModal('privacy')" class="w-full ultra-card p-4 flex justify-between items-center text-left hover:border-white/20"><span class="text-sm text-gray-300">Privacy Policy</span><i class="fas fa-shield-alt text-gray-600"></i></button>
+                    <button onclick="openModal('contact')" class="w-full ultra-card p-4 flex justify-between items-center text-left hover:border-white/20"><span class="text-sm text-gray-300">Contact Support</span><i class="fas fa-headset text-gray-600"></i></button>
+                    <button onclick="doLogout()" class="w-full ultra-card p-4 flex justify-between items-center text-left border-red-900/30 bg-red-900/10 mt-6"><span class="text-sm text-red-500">Logout</span><i class="fas fa-sign-out-alt text-red-500"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM NAV (Black & Gold) -->
+        <div class="fixed bottom-0 w-full bg-black border-t border-[#222] flex justify-around py-4 z-40" id="user-nav">
+            <button onclick="nav('home')" class="text-yellow-500 text-xl nav-btn" id="nav-home"><i class="fas fa-home"></i></button>
+            <button onclick="nav('earn')" class="text-gray-600 text-xl nav-btn" id="nav-earn"><i class="fas fa-play"></i></button>
+            <button onclick="nav('invest')" class="text-gray-600 text-xl nav-btn" id="nav-invest"><i class="fas fa-layer-group"></i></button>
+            <button onclick="nav('team')" class="text-gray-600 text-xl nav-btn" id="nav-team"><i class="fas fa-users"></i></button>
+            <button onclick="nav('me')" class="text-gray-600 text-xl nav-btn" id="nav-me"><i class="fas fa-user"></i></button>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div id="admin-panel">
+        <div class="admin-header">
+            <h2 class="text-xl font-bold text-white tracking-widest">ADMIN<span class="text-yellow-500">MODE</span></h2>
+            <button onclick="closeAdminPanel()" class="text-red-500 font-bold border border-red-500 px-3 rounded">EXIT</button>
+        </div>
+        
+        <div class="flex border-b border-[#222] overflow-x-auto bg-[#050505] no-scrollbar">
+            <div class="adm-tab active" onclick="switchAdminTab('requests', this)">REQUESTS</div>
+            <div class="adm-tab" onclick="switchAdminTab('settings', this)">CONFIG</div>
+            <div class="adm-tab" onclick="switchAdminTab('tasks', this)">TASKS</div>
+            <div class="adm-tab" onclick="switchAdminTab('ads', this)">ADS</div>
+            <div class="adm-tab" onclick="switchAdminTab('users', this)">USERS</div>
+        </div>
+
+        <div class="pb-20 p-6">
+            <div id="adm-requests" class="admin-section active">
+                <h3 class="text-gray-500 text-xs font-bold uppercase mb-4">Pending Transactions</h3>
+                <div id="admin-requests-list" class="space-y-2 text-gray-500 text-center text-xs">No Requests</div>
+            </div>
+
+            <div id="adm-settings" class="admin-section">
+                <div class="ultra-card p-6">
+                    <h3 class="text-yellow-500 font-bold mb-4">App Config</h3>
+                    <label class="text-xs text-gray-500">App Name</label><input type="text" id="admin-app-name" class="ultra-input mb-4">
+                    <label class="text-xs text-gray-500">Ticker</label><textarea id="admin-ticker" class="ultra-input h-20 mb-4"></textarea>
+                    
+                    <h4 class="text-blue-500 font-bold mb-2">Limits</h4>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div><label class="text-[10px] text-gray-500">Min Dep</label><input type="number" id="admin-min-dep" class="ultra-input"></div>
+                        <div><label class="text-[10px] text-gray-500">Max Dep</label><input type="number" id="admin-max-dep" class="ultra-input"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div><label class="text-[10px] text-gray-500">Min Wit</label><input type="number" id="admin-min-wit" class="ultra-input"></div>
+                        <div><label class="text-[10px] text-gray-500">Max Wit</label><input type="number" id="admin-max-wit" class="ultra-input"></div>
+                    </div>
+
+                    <h4 class="text-purple-500 font-bold mb-2">Economy</h4>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <input type="number" id="admin-gold-price" class="ultra-input" placeholder="Gold">
+                        <input type="number" id="admin-diamond-price" class="ultra-input" placeholder="Diamond">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <input type="number" id="admin-daily-reward" class="ultra-input" placeholder="Bonus">
+                        <input type="number" id="admin-ref-comm" class="ultra-input" placeholder="Comm %">
+                    </div>
+                    <button onclick="saveSettings()" class="w-full btn-gold py-3 rounded-xl font-bold">SAVE ALL</button>
+                </div>
+            </div>
+
+            <div id="adm-tasks" class="admin-section">
+                <div class="ultra-card p-6">
+                    <h3 class="text-purple-500 font-bold mb-4">YouTube Task</h3>
+                    <label class="text-xs text-gray-500">Channel Link</label><input type="text" id="adm-yt-link" class="ultra-input mb-4">
+                    <label class="text-xs text-gray-500">Reward</label><input type="number" id="adm-yt-reward" class="ultra-input mb-4">
+                    <button onclick="saveTaskSettings()" class="w-full bg-purple-600 text-white py-3 rounded-xl font-bold">UPDATE</button>
+                </div>
+            </div>
+
+            <div id="adm-ads" class="admin-section">
+                <div class="ultra-card p-6">
+                    <h3 class="text-red-500 font-bold mb-4">Ads Manager</h3>
+                    <div id="adm-ads-list" class="space-y-4 mb-4"></div>
+                    <button onclick="addAdminAd()" class="w-full bg-blue-600 text-white py-2 rounded font-bold mb-2">+ New Ad</button>
+                    <button onclick="saveAds()" class="w-full bg-green-600 text-white py-3 rounded font-bold">SAVE ADS</button>
+                </div>
+            </div>
+
+            <div id="adm-users" class="admin-section">
+                <div class="ultra-card p-6 mb-4">
+                    <h3 class="text-white font-bold mb-4">User Control</h3>
+                    <label class="text-xs text-gray-500">Current User Balance</label><input type="number" id="admin-user-bal" class="ultra-input mb-4">
+                    <button onclick="updateUserBalance()" class="w-full bg-white text-black py-3 rounded-xl font-bold">SET BALANCE</button>
+                </div>
+                <div class="ultra-card p-6">
+                    <h3 class="text-blue-400 font-bold mb-4">All Users</h3>
+                    <div id="admin-users-list" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS (BOTTOM SHEET STYLE RESTORED) -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/90 z-[90] hidden backdrop-blur-sm"></div>
+
+    <!-- Deposit -->
+    <div id="modal-deposit" class="fixed bottom-0 left-0 w-full bg-[#111] rounded-t-3xl p-6 z-[100] hidden border-t border-[#333]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-white">Add Funds</h3>
+            <button onclick="closeModals()" class="text-gray-500 text-2xl">&times;</button>
+        </div>
+        <div class="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl mb-4">
+            <p class="text-xs text-yellow-500 uppercase font-bold">Account Info</p>
+            <p class="text-white font-mono mt-1">0300 1234567 (JazzCash)</p>
+        </div>
+        <input type="number" id="dep-amt" class="ultra-input mb-2" placeholder="Amount (PKR)">
+        <input type="text" id="dep-trx" class="ultra-input mb-4" placeholder="Transaction ID">
+        <button onclick="submitRequest('deposit', 'dep-amt')" class="w-full btn-gold py-3 rounded-xl font-bold">SUBMIT</button>
+    </div>
+
+    <!-- Withdraw -->
+    <div id="modal-withdraw" class="fixed bottom-0 left-0 w-full bg-[#111] rounded-t-3xl p-6 z-[100] hidden border-t border-[#333]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-white">Withdraw</h3>
+            <button onclick="closeModals()" class="text-gray-500 text-2xl">&times;</button>
+        </div>
+        <input type="text" class="ultra-input mb-2" placeholder="Account Title">
+        <input type="number" class="ultra-input mb-2" placeholder="Account Number">
+        <input type="number" id="w-amt" class="ultra-input mb-4" placeholder="Amount">
+        <button onclick="submitRequest('withdraw', 'w-amt')" class="w-full bg-white text-black py-3 rounded-xl font-bold">REQUEST</button>
+    </div>
+    
+    <!-- Change Pass -->
+    <div id="modal-changepass" class="fixed bottom-0 left-0 w-full bg-[#111] rounded-t-3xl p-6 z-[100] hidden border-t border-[#333]">
+        <h3 class="text-xl font-bold text-white mb-4">Change Password</h3>
+        <input type="password" class="ultra-input mb-3" placeholder="Current Password">
+        <input type="password" id="new-user-pass" class="ultra-input mb-4" placeholder="New Password">
+        <button onclick="changeUserPass()" class="w-full btn-gold py-3 rounded-xl font-bold">UPDATE</button>
+        <button onclick="closeModals()" class="w-full text-gray-500 text-sm mt-3">Cancel</button>
+    </div>
+
+    <!-- Edit Profile -->
+    <div id="modal-editprofile" class="fixed bottom-0 left-0 w-full bg-[#111] rounded-t-3xl p-6 z-[100] hidden border-t border-[#333]">
+        <h3 class="text-xl font-bold text-white mb-4">Edit Profile</h3>
+        <label class="text-xs text-gray-500 ml-1">Full Name</label>
+        <input type="text" id="edit-name" class="ultra-input mb-3">
+        <label class="text-xs text-gray-500 ml-1">Address / Bio</label>
+        <textarea id="edit-address" class="ultra-input mb-4 h-20"></textarea>
+        <button onclick="saveProfileData()" class="w-full btn-gold py-3 rounded-xl font-bold">SAVE</button>
+        <button onclick="closeModals()" class="w-full text-gray-500 text-sm mt-3">Cancel</button>
+    </div>
+
+    <!-- Subscribe Task -->
+    <div id="modal-subscribe" class="fixed inset-0 z-[100] flex items-center justify-center hidden p-4">
+        <div class="ultra-card w-80 p-6 bg-black relative border border-gray-800">
+            <button onclick="closeModals()" class="absolute top-2 right-4 text-gray-500 text-xl">&times;</button>
+            <div id="sub-step-1">
+                <h3 class="text-center font-bold mb-4 text-white">Connect Account</h3>
+                <input type="email" class="ultra-input mb-4 text-center" placeholder="gmail address">
+                <button onclick="document.getElementById('sub-step-1').style.display='none'; document.getElementById('sub-step-2').style.display='block';" class="w-full bg-blue-600 py-2 rounded font-bold text-white">CONNECT</button>
+            </div>
+            <div id="sub-step-2" style="display:none">
+                <h3 class="text-center font-bold mb-2 text-white">Subscribe Channel</h3>
+                <button onclick="openYouTubeReal()" class="w-full bg-red-600 py-3 rounded font-bold text-white mb-2">OPEN YOUTUBE</button>
+                <p class="text-xs text-gray-500 text-center">System checks automatically</p>
+            </div>
+            <div id="sub-loader" style="display:none" class="text-center">
+                <p class="text-blue-400 animate-pulse">VERIFYING...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRIVACY POLICY -->
+    <div id="modal-privacy" class="fixed inset-0 z-[100] flex items-center justify-center hidden p-4">
+        <div class="ultra-card w-full max-w-md bg-[#111] max-h-[80vh] flex flex-col border border-gray-800">
+            <div class="flex justify-between items-center border-b border-[#333] pb-4 mb-4">
+                <h3 class="font-bold text-white text-lg">Privacy Policy</h3>
+                <button onclick="closeModals()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="modal-content-scroll text-sm text-gray-400 space-y-4 text-justify">
+                <p><strong>Effective Date: January 1, 2025</strong></p>
+                <p>Welcome to Nexus Ultra. We value your privacy.</p>
+                <h4 class="text-white font-bold">1. Information We Collect</h4>
+                <p>We collect username, email, and transaction details.</p>
+                <h4 class="text-white font-bold">2. Usage</h4>
+                <p>Data is used for processing withdrawals and fraud prevention.</p>
+                <h4 class="text-white font-bold">3. Security</h4>
+                <p>We use encryption to protect your data locally.</p>
+                <p class="text-center mt-4 text-xs">© 2025 Nexus Ultra</p>
+            </div>
+            <div class="pt-4 mt-auto border-t border-[#333]"><button onclick="closeModals()" class="w-full bg-[#333] text-white py-3 rounded-xl font-bold">CLOSE</button></div>
+        </div>
+    </div>
+
+    <!-- ABOUT US -->
+    <div id="modal-about" class="fixed inset-0 z-[100] flex items-center justify-center hidden p-4">
+        <div class="ultra-card w-full max-w-md bg-[#111] max-h-[80vh] flex flex-col border border-gray-800">
+            <div class="flex justify-between items-center border-b border-[#333] pb-4 mb-4">
+                <h3 class="font-bold text-white text-lg">About Us</h3>
+                <button onclick="closeModals()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="modal-content-scroll text-sm text-gray-400 space-y-3 text-center">
+                <div class="w-20 h-20 bg-yellow-500 rounded-full mx-auto flex items-center justify-center text-3xl font-bold mb-4 text-black"><i class="fas fa-gem"></i></div>
+                <h4 class="text-xl text-white font-bold">Nexus Ultra</h4>
+                <p class="text-yellow-500 font-bold">Version 7.0 (Gold)</p>
+                <p class="mt-4">Premier earning platform established in 2025.</p>
+                <div class="mt-6 p-4 bg-black rounded-xl border border-[#333]">
+                    <p class="text-xs uppercase tracking-widest text-gray-500 mb-1">DEVELOPED BY</p>
+                    <h2 class="text-2xl font-bold text-white">HAMMAD</h2>
+                </div>
+            </div>
+            <div class="pt-4 mt-auto border-t border-[#333]"><button onclick="closeModals()" class="w-full bg-[#333] text-white py-3 rounded-xl font-bold">CLOSE</button></div>
+        </div>
+    </div>
+
+    <!-- CONTACT -->
+    <div id="modal-contact" class="fixed inset-0 z-[100] flex items-center justify-center hidden p-4">
+        <div class="ultra-card w-full max-w-md bg-[#111] max-h-[80vh] flex flex-col border border-gray-800">
+            <div class="flex justify-between items-center border-b border-[#333] pb-4 mb-4">
+                <h3 class="font-bold text-white text-lg">Contact Support</h3>
+                <button onclick="closeModals()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="modal-content-scroll text-sm text-gray-400 space-y-4">
+                <div class="p-4 bg-black border border-[#333] rounded-lg"><h5 class="text-white font-bold mb-1"><i class="fab fa-whatsapp text-green-500 mr-2"></i> WhatsApp</h5><p>+92 300 1234567</p></div>
+                <div class="p-4 bg-black border border-[#333] rounded-lg"><h5 class="text-white font-bold mb-1"><i class="fas fa-envelope text-blue-500 mr-2"></i> Email</h5><p>support@nexusultra.com</p></div>
+                <div onclick="openYouTubeReal()" class="p-4 bg-black border border-[#333] rounded-lg cursor-pointer"><h5 class="text-white font-bold mb-1"><i class="fab fa-youtube text-red-500 mr-2"></i> YouTube</h5><p>Official Channel</p></div>
+            </div>
+            <div class="pt-4 mt-auto border-t border-[#333]"><button onclick="closeModals()" class="w-full bg-[#333] text-white py-3 rounded-xl font-bold">CLOSE</button></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 bg-yellow-500 text-black px-6 py-3 rounded-full shadow-xl z-[200] hidden font-bold"></div>
+
+    <!-- YouTube Overlay -->
+    <div id="yt-overlay" class="fixed inset-0 z-[200] bg-black hidden flex-col">
+        <div class="p-4 bg-[#111] text-white flex justify-between"><span>Ad</span><span id="yt-timer">10s</span></div>
+        <div class="flex-1 flex items-center justify-center"><iframe id="yt-frame" class="w-full h-64" src="" frameborder="0"></iframe></div>
+        <div class="p-6 bg-[#111]"><button id="claim-btn" onclick="claimAd()" class="w-full bg-green-600 text-white py-3 rounded font-bold hidden">CLAIM</button></div>
+    </div>
+
+    <script>
+        // --- DATABASE INIT (V6 RESET) ---
+        let db = {
+            config: { 
+                appName: "NEXUS ULTRA", 
+                ticker: "Welcome to Nexus Ultra Premium!", 
+                adminPass: "Hammad", 
+                ytLink: "https://youtube.com", 
+                ytReward: 50, 
+                priceGold: 2000, 
+                priceDiamond: 5000, 
+                dailyReward: 50, 
+                refBonus: 10,
+                minDep: 500, maxDep: 50000, minWit: 200, maxWit: 10000
+            },
+            usersList: [], 
+            user: { name: "User", email: "", address: "No Address", balance: 0, password: "123", adsLeft: 7, plan: "silver", lastCheckIn: "", nextTaskTime: 0 },
+            ads: [ {id:"dQw4w9WgXcQ", reward:10}, {id:"M7fi_IBhD9U", reward:10}, {id:"kJQP7kiw5Fk", reward:10}, {id:"dQw4w9WgXcQ", reward:10}, {id:"M7fi_IBhD9U", reward:10}, {id:"kJQP7kiw5Fk", reward:10}, {id:"dQw4w9WgXcQ", reward:10} ],
+            requests: []
+        };
+
+        // --- SYSTEM LOAD ---
+        window.onload = () => {
+            const s = localStorage.getItem("nexus_vercel_v6"); 
+            if(s) {
+                const parsed = JSON.parse(s);
+                db = { ...db, ...parsed, config: { ...db.config, ...parsed.config } };
+                if(!db.usersList) db.usersList = []; 
+            }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            if(urlParams.get('ref')) {
+                document.getElementById('reg-ref').value = urlParams.get('ref');
+                toggleAuth('register');
+            }
+
+            syncUserToList();
+            updateUI();
+            checkTaskTimer();
+            setInterval(checkTaskTimer, 1000); 
+            
+            setTimeout(() => {
+                document.getElementById('screen-splash').style.display = 'none';
+                if(localStorage.getItem('nexus_logged_in') === 'true') {
+                    document.getElementById('auth-container').style.display = 'none';
+                    document.getElementById('app-container').style.display = 'block';
+                    nav('home');
+                }
+            }, 1500);
+        };
+
+        function save() { syncUserToList(); localStorage.setItem("nexus_vercel_v6", JSON.stringify(db)); updateUI(); }
+        function syncUserToList() {
+            if(!db.user.name) return;
+            if(!db.usersList) db.usersList = [];
+            const index = db.usersList.findIndex(u => u.name === db.user.name);
+            if(index > -1) db.usersList[index] = db.user; else db.usersList.push(db.user);
+        }
+
+        function updateUI() {
+            document.querySelectorAll('.app-name').forEach(e=>e.innerText=db.config.appName);
+            document.getElementById('display-ticker').innerText=db.config.ticker;
+            document.getElementById('display-balance').innerText=db.user.balance;
+            document.getElementById('display-username').innerText=db.user.name;
+            document.getElementById('profile-name').innerText=db.user.name;
+            document.getElementById('profile-address').innerText=db.user.address;
+            document.getElementById('ads-left-disp').innerText=db.user.adsLeft;
+            document.getElementById('price-gold').innerText=db.config.priceGold;
+            document.getElementById('price-diamond').innerText=db.config.priceDiamond;
+            document.getElementById('team-comm-rate').innerText=db.config.refBonus;
+            
+            const baseUrl = window.location.origin;
+            document.getElementById('ref-link-display').innerText = `${baseUrl}/?ref=${db.user.name}`;
+        }
+
+        // --- AUTH ---
+        function toggleAuth(type) {
+            if(type === 'register') {
+                document.getElementById('form-login').classList.add('hidden');
+                document.getElementById('form-register').classList.remove('hidden');
+            } else {
+                document.getElementById('form-register').classList.add('hidden');
+                document.getElementById('form-login').classList.remove('hidden');
+            }
+        }
+
+        function performLogin() {
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            
+            if(!db.usersList) db.usersList = [];
+            const foundUser = db.usersList.find(user => user.name === u && user.password === p);
+            
+            if(foundUser) {
+                db.user = foundUser; 
+                localStorage.setItem('nexus_logged_in', 'true');
+                save(); enterApp();
+            } else if (u && p === db.user.password) {
+                db.user.name = u; localStorage.setItem('nexus_logged_in', 'true'); save(); enterApp();
+            } else {
+                showToast("Invalid Credentials");
+            }
+        }
+
+        function performRegister() {
+            const u = document.getElementById('reg-user').value;
+            const e = document.getElementById('reg-email').value;
+            const p = document.getElementById('reg-pass').value;
+            if(!u || !p) return showToast("Fill fields");
+            if(db.usersList.some(user => user.name === u)) return showToast("Taken");
+            
+            const newUser = { name: u, email: e, address: "New Member", balance: 0, password: p, adsLeft: 7, plan: "silver", lastCheckIn: "", nextTaskTime: 0 };
+            db.usersList.push(newUser);
+            db.user = newUser;
+            localStorage.setItem('nexus_logged_in', 'true');
+            save(); enterApp();
+        }
+        
+        function enterApp() {
+            document.getElementById('auth-container').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            nav('home');
+        }
+
+        function doLogout() {
+            localStorage.removeItem('nexus_logged_in');
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('auth-container').style.display = 'flex';
+            document.getElementById('login-pass').value = "";
+        }
+
+        function nav(id) {
+            document.querySelectorAll('.screen-tab').forEach(s => s.classList.remove('active'));
+            document.getElementById('tab-'+id).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.replace('text-yellow-500','text-gray-600'));
+            document.getElementById('nav-'+id).classList.replace('text-gray-600','text-yellow-500');
+            if(id === 'earn') renderAds();
+        }
+
+        function dailyCheckIn() {
+            const today = new Date().toDateString();
+            if (db.user.lastCheckIn === today) return showToast("Already Claimed!");
+            db.user.balance += parseInt(db.config.dailyReward);
+            db.user.lastCheckIn = today; save(); showToast("Claimed!");
+        }
+
+        // --- TIMER & ADS ---
+        function checkTaskAccess(target) {
+            const now = Date.now();
+            if (now < db.user.nextTaskTime) return showToast("Locked");
+            if (db.user.adsLeft <= 0) { db.user.adsLeft = 7; db.user.nextTaskTime = 0; save(); }
+            nav(target);
+        }
+
+        function checkTaskTimer() {
+            const now = Date.now();
+            const container = document.getElementById('task-timer-container');
+            const timerText = document.getElementById('task-countdown');
+            const taskGrid = document.getElementById('tasks-grid');
+            
+            if (now < db.user.nextTaskTime) {
+                container.classList.remove('hidden'); 
+                taskGrid.classList.add('hidden');    
+                const diff = db.user.nextTaskTime - now;
+                const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+                timerText.innerText = `${h}h ${m}m ${s}s`;
+            } else {
+                container.classList.add('hidden');
+                taskGrid.classList.remove('hidden');
+            }
+        }
+
+        function renderAds() {
+            const l = document.getElementById('ads-list'); l.innerHTML="";
+            if(db.user.adsLeft <= 0) { if(Date.now() < db.user.nextTaskTime) nav('home'); return; }
+
+            for(let i=0; i<db.user.adsLeft; i++) {
+                const adData = db.ads[i % db.ads.length];
+                l.innerHTML += `<div class="ultra-card p-4 flex justify-between items-center bg-[#111]"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded bg-[#222] flex items-center justify-center text-red-500"><i class="fab fa-youtube"></i></div><div><span class="text-white font-bold block text-sm">Task #${i+1}</span><span class="text-xs text-gray-500">+${adData.reward} PKR</span></div></div><button class="bg-white text-black px-4 py-1.5 rounded-lg text-xs font-bold" onclick="watchAd('${adData.id}', ${adData.reward})">WATCH</button></div>`;
+            }
+        }
+
+        let curRew = 0;
+        function watchAd(id, r) {
+            curRew = r;
+            document.getElementById('yt-overlay').classList.remove('hidden');
+            document.getElementById('yt-overlay').classList.add('flex');
+            document.getElementById('yt-frame').src = `https://www.youtube.com/embed/${id}?autoplay=1&controls=0`;
+            let t=10;
+            const int = setInterval(() => {
+                t--; document.getElementById('yt-timer').innerText = t+'s';
+                if(t<=0) { clearInterval(int); document.getElementById('claim-btn').classList.remove('hidden'); }
+            }, 1000);
+        }
+
+        function claimAd() {
+            document.getElementById('yt-overlay').classList.add('hidden');
+            document.getElementById('yt-overlay').classList.remove('flex');
+            document.getElementById('yt-frame').src = "";
+            db.user.balance += curRew; db.user.adsLeft--;
+            if(db.user.adsLeft <= 0) { db.user.nextTaskTime = Date.now() + (3 * 60 * 60 * 1000); save(); nav('home'); }
+            else { save(); renderAds(); }
+        }
+
+        // --- ADMIN ---
+        function requestAdminAccess() { document.getElementById('modal-admin-pass').classList.remove('hidden'); }
+        function verifyAdmin() {
+            if(document.getElementById('admin-pass-input').value === db.config.adminPass) {
+                document.getElementById('modal-admin-pass').classList.add('hidden');
+                document.getElementById('auth-container').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'block';
+                loadAdmin();
+            } else showToast("Wrong Pass");
+        }
+        function closeAdminPanel() {
+            document.getElementById('admin-panel').style.display = 'none';
+            if(localStorage.getItem('nexus_logged_in')==='true') document.getElementById('app-container').style.display = 'block';
+            else document.getElementById('auth-container').style.display = 'flex';
+        }
+        function switchAdminTab(tab, btn) {
+            document.querySelectorAll('.admin-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('adm-'+tab).classList.add('active');
+            document.querySelectorAll('.adm-tab').forEach(e=>e.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        
+        function loadAdmin() {
+            document.getElementById('admin-app-name').value = db.config.appName;
+            document.getElementById('admin-ticker').value = db.config.ticker;
+            document.getElementById('admin-gold-price').value = db.config.priceGold;
+            document.getElementById('admin-diamond-price').value = db.config.priceDiamond;
+            document.getElementById('adm-yt-link').value = db.config.ytLink;
+            document.getElementById('adm-yt-reward').value = db.config.ytReward;
+            document.getElementById('admin-daily-reward').value = db.config.dailyReward;
+            document.getElementById('admin-ref-comm').value = db.config.refBonus;
+            document.getElementById('admin-min-dep').value = db.config.minDep;
+            document.getElementById('admin-max-dep').value = db.config.maxDep;
+            document.getElementById('admin-min-wit').value = db.config.minWit;
+            document.getElementById('admin-max-wit').value = db.config.maxWit;
+            renderAdminRequests(); renderAdminAds(); renderUsersList();
+        }
+
+        function renderUsersList() {
+            const list = document.getElementById('admin-users-list'); list.innerHTML = "";
+            if(!db.usersList) return;
+            db.usersList.forEach(u => {
+                list.innerHTML += `<div class="bg-[#111] p-2 mb-1 rounded flex justify-between text-gray-400"><span>${u.name}</span><span class="text-yellow-500">${u.balance}</span></div>`;
+            });
+        }
+        
+        function saveSettings() {
+            db.config.appName = document.getElementById('admin-app-name').value;
+            db.config.ticker = document.getElementById('admin-ticker').value;
+            db.config.priceGold = parseInt(document.getElementById('admin-gold-price').value);
+            db.config.priceDiamond = parseInt(document.getElementById('admin-diamond-price').value);
+            db.config.dailyReward = parseInt(document.getElementById('admin-daily-reward').value);
+            db.config.refBonus = parseInt(document.getElementById('admin-ref-comm').value);
+            db.config.minDep = parseInt(document.getElementById('admin-min-dep').value);
+            db.config.maxDep = parseInt(document.getElementById('admin-max-dep').value);
+            db.config.minWit = parseInt(document.getElementById('admin-min-wit').value);
+            db.config.maxWit = parseInt(document.getElementById('admin-max-wit').value);
+            save(); showToast("Saved");
+        }
+        
+        function renderAdminAds() {
+            const list = document.getElementById('adm-ads-list'); list.innerHTML = "";
+            db.ads.forEach((ad, i) => {
+                list.innerHTML += `<div class="flex gap-2 mb-2"><input id="ad-id-${i}" value="${ad.id}" class="ultra-input text-xs"><input id="ad-rew-${i}" value="${ad.reward}" type="number" class="ultra-input text-xs w-20"><button onclick="deleteAd(${i})" class="text-red-500">X</button></div>`;
+            });
+        }
+        function addAdminAd() { db.ads.push({id:"", reward:10}); save(); renderAdminAds(); }
+        function deleteAd(i) { db.ads.splice(i, 1); save(); renderAdminAds(); }
+        function saveAds() {
+            db.ads.forEach((ad, i) => {
+                const elId = document.getElementById(`ad-id-${i}`);
+                const elRew = document.getElementById(`ad-rew-${i}`);
+                if(elId) ad.id = elId.value;
+                if(elRew) ad.reward = parseInt(elRew.value);
+            });
+            save(); showToast("Ads Saved");
+        }
+        
+        function saveTaskSettings() { db.config.ytLink = document.getElementById('adm-yt-link').value; db.config.ytReward = parseInt(document.getElementById('adm-yt-reward').value); save(); showToast("Task Updated"); }
+        function updateUserBalance() { db.user.balance = parseInt(document.getElementById('admin-user-bal').value); save(); showToast("Updated"); }
+        function appr(i, ok) { if(ok && db.requests[i].type==='deposit') db.user.balance += db.requests[i].amount; db.requests.splice(i, 1); save(); loadAdmin(); }
+        function renderAdminRequests() {
+            const l = document.getElementById('admin-requests-list'); l.innerHTML="";
+            if(db.requests.length===0) l.innerHTML="<p>No Requests</p>";
+            db.requests.forEach((r, i) => { l.innerHTML += `<div class="flex justify-between mb-2"><span>${r.type} ${r.amount}</span><div><button onclick="appr(${i},true)" class="text-green-500 mr-2">✔</button><button onclick="appr(${i},false)" class="text-red-500">✖</button></div></div>`; });
+        }
+
+        // --- MISC ---
+        function openSubscribeTask() { document.getElementById('modal-subscribe').classList.remove('hidden'); document.getElementById('sub-step-1').style.display='block'; document.getElementById('sub-step-2').style.display='none'; }
+        function openYouTubeReal() {
+            window.open(db.config.ytLink, '_blank');
+            document.getElementById('sub-step-2').style.display='none';
+            document.getElementById('sub-loader').style.display='block';
+            setTimeout(() => { db.user.balance += db.config.ytReward; save(); document.getElementById('sub-loader').style.display='none'; document.getElementById('modal-subscribe').classList.add('hidden'); showToast("Verified!"); }, 4000);
+        }
+        function uploadAvatar(input) { if (input.files && input.files[0]) { var reader = new FileReader(); reader.onload = function(e) { document.getElementById('profile-avatar').src = e.target.result; document.getElementById('header-avatar').src = e.target.result; }; reader.readAsDataURL(input.files[0]); } }
+        
+        function openModal(id) { document.getElementById('modal-backdrop').classList.remove('hidden'); document.getElementById('modal-'+id).classList.remove('hidden'); }
+        function closeModals() { document.getElementById('modal-backdrop').classList.add('hidden'); document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden')); }
+        
+        function submitRequest(type, inputId) {
+            const amt = parseInt(document.getElementById(inputId).value);
+            if(!amt) return;
+            if(type==='deposit') { if(amt < db.config.minDep) return showToast("Min Dep: "+db.config.minDep); if(amt > db.config.maxDep) return showToast("Max Dep: "+db.config.maxDep); }
+            if(type==='withdraw') { if(amt < db.config.minWit) return showToast("Min Wit: "+db.config.minWit); if(amt > db.config.maxWit) return showToast("Max Wit: "+db.config.maxWit); if(amt > db.user.balance) return showToast("Low Balance"); db.user.balance -= amt; }
+            db.requests.push({type, amount: amt, date: new Date().toLocaleDateString()});
+            save(); closeModals(); showToast("Request Sent");
+        }
+        
+        function changeUserPass() { const np = document.getElementById('new-user-pass').value; if(np) { db.user.password = np; save(); closeModals(); showToast("Updated"); } }
+        function saveProfileData() { const n = document.getElementById('edit-name').value; const a = document.getElementById('edit-address').value; if(n) db.user.name = n; if(a) db.user.address = a; save(); closeModals(); showToast("Saved"); }
+        function copyRefLink() { navigator.clipboard.writeText(document.getElementById('ref-link-display').innerText).then(() => showToast("Copied!")); }
+        function setPlan(p) { db.user.plan=p; save(); showToast("Activated"); }
+        function buyPlan(p) { const cost = p==='gold'?db.config.priceGold:db.config.priceDiamond; if(db.user.balance >= cost) { db.user.balance-=cost; setPlan(p); } else showToast("Low Balance"); }
+        function showToast(msg) { const t = document.getElementById('toast'); t.innerText=msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2000); }
+    </script>
+</body>
+</html>
+
+
